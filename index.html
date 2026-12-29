@@ -45,7 +45,7 @@ const art={t:"M22 8 8 18l6 12 6-3v30h24V27l6 3 6-12-14-10c-2 8-18 8-20 0z",p:"M2
 const TUR={t:"Üst giyim",p:"Pantolon",d:"Elbise",j:"Ceket",s:"Ayakkabı",b:"Çanta"};
 const YAYIN=JSON.parse($("veri").textContent);let V=YAYIN,taslak=false;
 try{const d=JSON.parse(localStorage.getItem("fiyaka2"));if(d&&d.urunler){V=d;taslak=true}}catch(e){}
-let who="h",tab=0,duzenlenen=null,uyari="",foto="";
+let hedef=null,who="h",tab=0,duzenlenen=null,uyari="",foto="";
 const E=encodeURIComponent;
 function gorsel(u){const p=el("div","","pic");if(u.foto){const m=el("img");m.src=u.foto;m.alt=u.ad;p.append(m);return p}
  const n="http://www.w3.org/2000/svg",v=document.createElementNS(n,"svg"),h=document.createElementNS(n,"path");v.setAttribute("viewBox","0 0 64 64");v.setAttribute("aria-hidden","true");h.setAttribute("d",art[u.cizim]);h.setAttribute("fill",u.renk);if(u.cizim==="b"){h.setAttribute("stroke",u.renk);h.setAttribute("stroke-width","3")}v.append(h);p.append(v);return p}
@@ -85,7 +85,7 @@ function panel(){const p=$("edit");const kimeler=[["h","Herkes"],["k","Kadın"],
  const ad=giris("text","Ürün adı"),kime=liste(kimeler),tur=liste(Object.entries(TUR)),link=el("textarea"),img=giris("file");
  ad.required=true;link.rows=3;link.placeholder="Her satıra bir ürün linki (https://...)";img.accept="image/*";
  const on=el("img"),durum=el("p","Fotoğrafı kopyala, sonra Ctrl+V yap veya düğmeye bas.","say");on.alt="Seçilen fotoğraf";on.style.maxWidth="140px";on.hidden=!(foto||(duzenlenen&&duzenlenen.foto));if(!on.hidden)on.src=foto||duzenlenen.foto;
- const al=f=>{foto="";if(!f)return;const m=new Image();m.onload=()=>{const k=Math.min(1,700/Math.max(m.width,m.height)),c=document.createElement("canvas");c.width=m.width*k;c.height=m.height*k;const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(m,0,0,c.width,c.height);foto=c.toDataURL("image/jpeg",.75);on.src=foto;on.hidden=false;durum.textContent="Fotoğraf eklendi.";URL.revokeObjectURL(m.src)};m.onerror=()=>durum.textContent="Bu dosya fotoğraf olarak açılamadı.";m.src=URL.createObjectURL(f)};
+ const al=f=>{foto="";if(!f)return;const m=new Image();m.onload=()=>{const k=Math.min(1,700/Math.max(m.width,m.height)),c=document.createElement("canvas");c.width=m.width*k;c.height=m.height*k;const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(m,0,0,c.width,c.height);foto=c.toDataURL("image/jpeg",.75);on.src=foto;on.hidden=false;durum.textContent="Fotoğraf eklendi.";URL.revokeObjectURL(m.src);if(duzenlenen&&f1.isConnected){hedef=duzenlenen.id;f1.requestSubmit()}};m.onerror=()=>durum.textContent="Bu dosya fotoğraf olarak açılamadı.";m.src=URL.createObjectURL(f)};
  img.onchange=()=>al(img.files[0]);
  document.onpaste=e=>{if(!on.isConnected||$("edit").hidden)return;const i=[...e.clipboardData.items].find(x=>x.type.startsWith("image/"));if(i){e.preventDefault();al(i.getAsFile())}else if(!/^(INPUT|TEXTAREA)$/.test(e.target.tagName))durum.textContent="Panoda fotoğraf yok. Resme sağ tıklayıp \"Resmi kopyala\"yı seç."};
  const yap=el("button","Kopyalanan fotoğrafı yapıştır","ghost");yap.type="button";yap.style.border="1px solid var(--line)";
@@ -102,8 +102,14 @@ function panel(){const p=$("edit");const kimeler=[["h","Herkes"],["k","Kadın"],
   const o=duzenlenen,y={id:o?o.id:"u"+Date.now(),ad:ad.value.trim(),kime:kime.value,cizim:tur.value,renk:o?o.renk:"#8a8a94",linkler,foto:foto||(o&&o.foto)||"",renkAdi:renk.value.trim()};
   if(ana.value)y.grup=ana.value;else if(o&&o.grup&&gruplar.has(o.grup))y.grup=o.grup;
   if(o&&ana.value&&gid(o)!==ana.value)V.urunler.forEach(x=>{if(x!==o&&gid(x)===gid(o))x.grup=ana.value});
-  if(o)V.urunler[V.urunler.indexOf(o)]=y;else V.urunler.unshift(y);duzenlenen=null;foto="";kaydet()};
+  if(o)V.urunler[V.urunler.indexOf(o)]=y;else V.urunler.unshift(y);const git=hedef||(o&&renkler(y).length>1?y.id:null);hedef=null;duzenlenen=V.urunler.find(x=>x.id===git)||null;foto="";kaydet()};
  if(duzenlenen){ad.value=duzenlenen.ad;kime.value=duzenlenen.kime;tur.value=duzenlenen.cizim;link.value=duzenlenen.linkler.map(x=>x[1]).join("\n");b1.textContent="Değişikliği kaydet";renk.value=duzenlenen.renkAdi||"";if(renkler(duzenlenen).length>1&&gruplar.has(gid(duzenlenen)))ana.value=gid(duzenlenen)}
+ if(duzenlenen){const o=duzenlenen,h=f1.querySelector("h2");h.textContent="Düzenlenen: "+o.ad+(o.renkAdi?" ("+o.renkAdi+")":"");
+  const bitir=el("button","Düzenlemeyi bitir, yeni ürün ekle","ghost");bitir.type="button";bitir.onclick=()=>{duzenlenen=null;foto="";ciz()};
+  const ayni=renkler(o);if(ayni.length>1){const r=el("div","","chips renk");for(const x of ayni){const b=el("button",(x.foto?"✓ ":"")+(x.renkAdi||"Diğer")+(x.foto?"":" (foto yok)"),"ghost");b.type="button";b.setAttribute("aria-pressed",x.id===o.id);
+    b.onclick=()=>{if(x.id===o.id)return;hedef=x.id;f1.requestSubmit();hedef=null};r.append(b)}
+   h.after(el("p","Renkler arasında geçince değişiklikler kaydedilir.","say"),r)}
+  f1.append(bitir)}
  const kad=giris("text","Kombin adı (ör. Spor)"),kk=liste(kimeler),f2=el("form");kad.required=true;
  const kutular=V.urunler.map(u=>{const l=el("label","","ck"),c=giris("checkbox");c.value=u.id;l.append(c,el("span",u.ad));return l});
  f2.append(el("h2","Kombin oluştur"),alan("Ad",kad),alan("Kime",kk),...kutular,el("button","Kombini ekle","btn"));
@@ -113,6 +119,9 @@ function panel(){const p=$("edit");const kimeler=[["h","Herkes"],["k","Kadın"],
  const sifirla=el("button","Taslağı sil","ghost");sifirla.type="button";let emin=false;sifirla.onclick=()=>{if(!emin){emin=true;sifirla.textContent="Silmek için tekrar bas";return}try{localStorage.removeItem("fiyaka2")}catch(e){}location.reload()};
  const geri=el("button","Siteye dön","ghost");geri.type="button";geri.onclick=()=>{location.hash="";};
  const not=el("p",uyari||(taslak?"Taslağın yalnızca bu tarayıcıda duruyor.":""));not.id="not";not.setAttribute("role","status");
- p.replaceChildren(geri,not,f1,f2,el("h2","Kombinlerim"),...V.kombinler.map(k=>satir(k.ad,()=>{V.kombinler=V.kombinler.filter(x=>x!==k);kaydet()})),el("h2","Ürünlerim"),...V.urunler.map(u=>satir(u.ad+(u.renkAdi?" ("+u.renkAdi+")":""),()=>{V.urunler=V.urunler.filter(x=>x!==u);duzenlenen=null;kaydet()},()=>{duzenlenen=u;ciz();scrollTo(0,0)})),indir,sifirla)}
+ const ara=giris("search","Ürünlerimde ara (ad veya renk)");
+ const satirlar=[...new Set(V.urunler.map(gid))].flatMap(g=>V.urunler.filter(x=>gid(x)===g)).map(u=>{const d=satir(u.ad+(u.renkAdi?" ("+u.renkAdi+")":"")+(u.foto?"":" · foto yok"),()=>{V.urunler=V.urunler.filter(x=>x!==u);duzenlenen=null;kaydet()},()=>{duzenlenen=u;foto="";ciz();scrollTo(0,$("edit").offsetTop)});d.dataset.a=sade(renkler(u).map(x=>x.ad+" "+(x.renkAdi||"")).join(" "));return d});
+ ara.oninput=()=>{for(const d of satirlar)d.hidden=!sade(ara.value).split(/\s+/).every(t=>d.dataset.a.includes(t))};
+ p.replaceChildren(geri,not,f1,f2,el("h2","Kombinlerim"),...V.kombinler.map(k=>satir(k.ad,()=>{V.kombinler=V.kombinler.filter(x=>x!==k);kaydet()})),el("h2","Ürünlerim"),ara,...satirlar,indir,sifirla)}
 $("q").oninput=ciz;addEventListener("hashchange",ciz);ciz();
 </script></body></html>
