@@ -84,11 +84,17 @@ function dosya(){const veri=JSON.stringify(V).replace(/</g,"\\u003c");
 function panel(){const p=$("edit");const kimeler=[["h","Herkes"],["k","Kadın"],["e","Erkek"]];
  const ad=giris("text","Ürün adı"),kime=liste(kimeler),tur=liste(Object.entries(TUR)),link=el("textarea"),img=giris("file");
  ad.required=true;link.rows=3;link.placeholder="Her satıra bir ürün linki (https://...)";img.accept="image/*";
- img.onchange=()=>{foto="";const f=img.files[0];if(!f)return;const m=new Image();m.onload=()=>{const k=Math.min(1,700/Math.max(m.width,m.height)),c=document.createElement("canvas");c.width=m.width*k;c.height=m.height*k;c.getContext("2d").drawImage(m,0,0,c.width,c.height);foto=c.toDataURL("image/jpeg",.75);URL.revokeObjectURL(m.src)};m.src=URL.createObjectURL(f)};
+ const on=el("img"),durum=el("p","Fotoğrafı kopyala, sonra Ctrl+V yap veya düğmeye bas.","say");on.alt="Seçilen fotoğraf";on.style.maxWidth="140px";on.hidden=!(foto||(duzenlenen&&duzenlenen.foto));if(!on.hidden)on.src=foto||duzenlenen.foto;
+ const al=f=>{foto="";if(!f)return;const m=new Image();m.onload=()=>{const k=Math.min(1,700/Math.max(m.width,m.height)),c=document.createElement("canvas");c.width=m.width*k;c.height=m.height*k;const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(m,0,0,c.width,c.height);foto=c.toDataURL("image/jpeg",.75);on.src=foto;on.hidden=false;durum.textContent="Fotoğraf eklendi.";URL.revokeObjectURL(m.src)};m.onerror=()=>durum.textContent="Bu dosya fotoğraf olarak açılamadı.";m.src=URL.createObjectURL(f)};
+ img.onchange=()=>al(img.files[0]);
+ document.onpaste=e=>{if(!on.isConnected||$("edit").hidden)return;const i=[...e.clipboardData.items].find(x=>x.type.startsWith("image/"));if(i){e.preventDefault();al(i.getAsFile())}else if(!/^(INPUT|TEXTAREA)$/.test(e.target.tagName))durum.textContent="Panoda fotoğraf yok. Resme sağ tıklayıp \"Resmi kopyala\"yı seç."};
+ const yap=el("button","Kopyalanan fotoğrafı yapıştır","ghost");yap.type="button";yap.style.border="1px solid var(--line)";
+ yap.onclick=async()=>{try{for(const it of await navigator.clipboard.read()){const t=it.types.find(x=>x.startsWith("image/"));if(t)return al(await it.getType(t))}durum.textContent="Panoda fotoğraf yok. Önce resmi kopyala."}catch(z){durum.textContent="Düğme panoyu okuyamadı. Ctrl+V ile yapıştır."}};
+ const fk=el("div");fk.style.cssText="display:grid;gap:8px;justify-items:start";fk.append(yap,durum,on);
  const renk=giris("text","ör. Beyaz"),gruplar=new Map();V.urunler.forEach(x=>{if(!gruplar.has(gid(x))&&!(duzenlenen&&x.id===duzenlenen.id))gruplar.set(gid(x),x.ad+(x.renkAdi?" ("+x.renkAdi+")":""))});
  const ana=liste([["","Hayır, ayrı bir ürün"],...gruplar]);
  const f1=el("form");const b1=el("button","Ürünü ekle","btn");
- f1.append(el("h2","Ürün ekle"),alan("Ad",ad),alan("Kime",kime),alan("Tür",tur),alan("Renk",renk),alan("Bu, listedeki bir ürünün başka rengi mi?",ana),alan("Ürün linkleri",link),alan("Fotoğraf",img),b1);
+ f1.append(el("h2","Ürün ekle"),alan("Ad",ad),alan("Kime",kime),alan("Tür",tur),alan("Renk",renk),alan("Bu, listedeki bir ürünün başka rengi mi?",ana),alan("Ürün linkleri",link),alan("Fotoğraf dosyası",img),fk,b1);
  f1.onsubmit=e=>{e.preventDefault();const linkler=[];
   for(const t of link.value.split(/\s+/).filter(Boolean)){let h;try{const x=new URL(t);if(x.protocol!=="https:")throw 0;h=x.hostname}catch(z){uyari="Bu link geçersiz: "+t;return $("not").textContent=uyari}
    const s=["Trendyol","Boyner","Beymen","Zara","Mango"].find(n=>h===n.toLowerCase()+".com"||h.endsWith("."+n.toLowerCase()+".com")||h.endsWith(n.toLowerCase()+".com.tr"))||h.replace(/^www\./,"");linkler.push([s,t])}
