@@ -23,6 +23,11 @@ button.btn{background:var(--fg);color:var(--bg);padding:11px 20px}button.ghost{b
 select,textarea{font:inherit;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:14px;padding:12px;width:100%}input[type=file],input[type=url]{border-radius:14px}
 label{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:13px}label.ck{flex-direction:row;align-items:center;gap:8px;font-weight:400}label.ck input{width:auto}
 .pic img{width:100%;height:100%;object-fit:cover}.look{display:flex;flex-direction:column;gap:14px}h2{font-size:24px;letter-spacing:-.03em}
+.eust{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.eg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;align-items:start}
+.kutu{position:relative;display:flex;flex-direction:column;gap:6px;text-align:left;padding:8px;border:2px solid var(--line);border-radius:18px;color:var(--fg);background:none;cursor:pointer;min-width:0}.kutu.secili,.kutu[aria-pressed=true]{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc);background:none;color:var(--fg)}.kutu .pic{width:100%;border-radius:12px}.kutu .chips button{padding:4px 10px;font-size:12px}
+.no:not(:empty){position:absolute;top:14px;right:14px;width:28px;height:28px;border-radius:99px;background:var(--acc);color:var(--bg);display:grid;place-items:center;font-weight:800}
+.yapis{position:sticky;top:0;z-index:5;background:var(--bg);border:2px solid var(--acc);border-radius:18px;padding:12px;display:flex;flex-direction:column;gap:8px}.yapis.alt{top:auto;bottom:8px}
+.kucuk{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.kucuk img{width:44px;height:56px;object-fit:cover;border-radius:8px;cursor:pointer}.kform{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;align-items:center}.kform input{padding:10px 16px}button:disabled{opacity:.4;cursor:default}
 [hidden]{display:none!important}.renk button{border:1px solid var(--line)}.say{color:var(--mute);font-size:13px}.chips a{border-radius:99px}.line{display:flex;justify-content:space-between;align-items:center;gap:8px}footer{color:var(--mute);font-size:13px;border-top:1px solid var(--line);padding-top:16px}footer a{display:inline;border:0;padding:0;text-decoration:underline}
 .chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{padding:6px 14px}.chips button[aria-pressed=true]{background:var(--fg);color:var(--bg);box-shadow:none}.grid{align-items:start}
 </style>
@@ -81,7 +86,68 @@ function liste(opts){const s=el("select");opts.forEach(([v,n])=>s.add(new Option
 function satir(ad,sil,duzelt){const d=el("div","","line"),g=el("div"),b=el("button","Sil","ghost");b.type="button";b.onclick=sil;if(duzelt){const x=el("button","Düzenle","ghost");x.type="button";x.onclick=duzelt;g.append(x," ")}g.append(b);d.append(el("span",ad),g);return d}
 function dosya(){const veri=JSON.stringify(V).replace(/</g,"\\u003c");
  return "<!doctype html>\n"+PRISTINE.replace(/(<script type="application\/json" id="veri">)[\s\S]*?(<\/script>)/,(m,a,b)=>a+veri+b)}
-function panel(){const p=$("edit");const kimeler=[["h","Herkes"],["k","Kadın"],["e","Erkek"]];
+let mod="foto",sec=null,suzgec="yok",fara="",geriAl=null,kTur="",kSec=[],kAd="",kKime="e",kId=null;
+const yeni=new Set();
+const dug=(t,f,c)=>{const b=el("button",t,c||"ghost");b.type="button";b.onclick=f;return b};
+const etiket=u=>u.ad+(u.renkAdi?" ("+u.renkAdi+")":"");
+function sakla(){taslak=true;try{localStorage.setItem("fiyaka2",JSON.stringify(V));return true}catch(e){alert("Tarayıcıda yer kalmadı. Hemen 'Siteyi indir' de, yoksa değişiklikler kaybolur.");return false}}
+function kucult(f,bitti,hata){const m=new Image();m.onload=()=>{const k=Math.min(1,700/Math.max(m.width,m.height)),c=document.createElement("canvas");c.width=m.width*k;c.height=m.height*k;const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(m,0,0,c.width,c.height);URL.revokeObjectURL(m.src);bitti(c.toDataURL("image/jpeg",.75))};m.onerror=hata;m.src=URL.createObjectURL(f)}
+function panel(){const p=$("edit");document.onpaste=null;
+ const indir=dug("Siteyi indir (index.html)",()=>{const a=el("a");a.href=URL.createObjectURL(new Blob([dosya()],{type:"text/html"}));a.download="index.html";document.body.append(a);a.click();a.remove()},"btn");
+ const ust=el("div","","eust");ust.append(dug("Siteye dön",()=>{location.hash=""}),indir);
+ const sek=el("div","","bar tabs");for(const [k,n] of [["foto","Fotoğraflar"],["kombin","Kombin yap"],["urun","Ürün ekle"]]){const b=dug(n,()=>{mod=k;if(k!=="urun")duzenlenen=null;foto="";ciz()},"");b.setAttribute("aria-pressed",mod===k);sek.append(b)}
+ let emin=false;const sil=dug("Taslağı sil",()=>{if(!emin){emin=true;sil.textContent="Silmek için tekrar bas";return}try{localStorage.removeItem("fiyaka2")}catch(e){}location.reload()});
+ const not=el("p",mod==="urun"?uyari:(taslak?"Değişiklikler bu tarayıcıda duruyor. Yayınlamak için Siteyi indir ve yükle.":""),"say");not.id="not";not.setAttribute("role","status");
+ if(mod==="urun"){formPanel();p.prepend(ust,sek,not);p.append(sil);return}
+ p.replaceChildren(ust,sek,not,...(mod==="foto"?fotoPanel():kombinPanel()),sil)}
+function fotoPanel(){
+ const bar=el("div","","yapis"),bilgi=el("p"),islem=el("div","","chips"),izgara=el("div","","eg"),sayi=el("p","","say"),kutular=new Map();
+ const sirali=[...new Set(V.urunler.map(gid))].flatMap(g=>V.urunler.filter(x=>gid(x)===g));
+ const gorunur=u=>(suzgec==="hepsi"||!u.foto||yeni.has(u.id))&&uyuyor(etiket(u),fara);
+ const say=()=>{sayi.textContent=V.urunler.filter(u=>u.foto).length+" / "+V.urunler.length+" ürünün fotoğrafı var"};
+ function goster(mesaj){const u=V.urunler.find(x=>x.id===sec);for(const [id,k] of kutular)k.classList.toggle("secili",id===sec);
+  bilgi.textContent=(mesaj?mesaj+" ":"")+(u?"Sıradaki: "+etiket(u)+". Fotoğrafı kopyala ve Ctrl+V yap.":"Bir ürüne tıkla.");
+  islem.replaceChildren();if(u){const a=el("a","Mağazada aç ↗");a.href=u.linkler[0][1];a.target="_blank";a.rel="noopener";islem.append(a,dug("Yapıştır",yapistir))}
+  if(geriAl)islem.append(dug("Son fotoğrafı geri al",()=>{const [x,eski]=geriAl;x.foto=eski;geriAl=null;sec=x.id;sakla();ciz_(x);say();goster("Geri alındı.")}))}
+ function ekle(u,f){if(!u||!f)return;kucult(f,veri=>{geriAl=[u,u.foto];u.foto=veri;yeni.add(u.id);sakla();ciz_(u);say();
+   const i=sirali.indexOf(u),sonraki=[...sirali.slice(i+1),...sirali.slice(0,i)].find(x=>!x.foto&&uyuyor(etiket(x),fara));sec=sonraki?sonraki.id:u.id;goster("✓ "+etiket(u)+" eklendi.")},()=>goster("Bu dosya fotoğraf olarak açılamadı."))}
+ async function yapistir(){const u=V.urunler.find(x=>x.id===sec);try{for(const it of await navigator.clipboard.read()){const t=it.types.find(x=>x.startsWith("image/"));if(t)return ekle(u,await it.getType(t))}goster("Panoda fotoğraf yok.")}catch(e){goster("Düğme panoyu okuyamadı, Ctrl+V kullan.")}}
+ function ciz_(u){const k=kutular.get(u.id);const r=gorsel(u);k.querySelector(".pic").replaceWith(r)}
+ for(const u of sirali){const k=el("div","","kutu");k.tabIndex=0;k.setAttribute("role","button");
+  const d=el("input");d.type="file";d.accept="image/*";d.hidden=true;d.onchange=()=>ekle(u,d.files[0]);
+  const alt=el("div","","chips");alt.append(dug("Yapıştır",e=>{e.stopPropagation();sec=u.id;goster();yapistir()},"btn"),dug("Dosyadan",e=>{e.stopPropagation();d.click()}),dug("Düzenle",e=>{e.stopPropagation();duzenlenen=u;mod="urun";foto="";ciz();scrollTo(0,$("edit").offsetTop)}));
+  k.append(gorsel(u),el("strong",u.renkAdi||"Renk yok"),el("span",u.ad,"say"),alt,d);
+  k.onclick=e=>{if(e.target===d)return;sec=u.id;goster()};k.onkeydown=e=>{if(e.key==="Enter"&&e.target===k){sec=u.id;goster()}};
+  k.ondragover=e=>e.preventDefault();k.ondrop=e=>{e.preventDefault();ekle(u,e.dataTransfer.files[0])};
+  k.hidden=!gorunur(u);kutular.set(u.id,k);izgara.append(k)}
+ const ilk=()=>{const x=V.urunler.find(u=>u.id===sec);if(!x||!gorunur(x))sec=(sirali.find(u=>!u.foto&&gorunur(u))||sirali.find(gorunur)||{}).id||null};
+ const ara=giris("search","Ürün veya renk ara");ara.value=fara;ara.oninput=()=>{fara=ara.value;for(const u of sirali)kutular.get(u.id).hidden=!gorunur(u);ilk();goster()};
+ const f=el("div","","chips");for(const [k,n] of [["yok","Fotoğrafı olmayanlar"],["hepsi","Hepsi"]]){const b=dug(n,()=>{suzgec=k;yeni.clear();ciz()});b.setAttribute("aria-pressed",suzgec===k);f.append(b)}
+ document.onpaste=e=>{if(!izgara.isConnected||$("edit").hidden)return;const i=[...e.clipboardData.items].find(x=>x.type.startsWith("image/"));if(i){e.preventDefault();ekle(V.urunler.find(x=>x.id===sec),i.getAsFile())}};
+ bar.append(bilgi,islem);say();ilk();goster();return [sayi,f,ara,bar,izgara]}
+function kombinPanel(){
+ const fotolu=V.urunler.filter(u=>u.foto),bul=id=>V.urunler.find(u=>u.id===id);
+ kSec=kSec.filter(bul);
+ const izgara=el("div","","eg"),kutular=new Map(),alt=el("div","","yapis alt"),kucuk=el("div","","kucuk"),mesaj=el("p","","say");
+ const ad=giris("text","Kombin adı (boş bırakabilirsin)");ad.value=kAd;ad.oninput=()=>kAd=ad.value;
+ const kime=liste([["h","Herkes"],["k","Kadın"],["e","Erkek"]]);kime.value=kKime;kime.onchange=()=>kKime=kime.value;
+ const kaydetB=dug(kId?"Değişikliği kaydet":"Kombini kaydet",()=>{if(!kSec.length)return;let n=V.kombinler.length+1;while(V.kombinler.some(k=>k.ad==="Kombin "+n))n++;
+   const y={id:kId||"k"+Date.now(),ad:kAd.trim()||"Kombin "+n,kime:kKime,ids:[...kSec]},i=V.kombinler.findIndex(k=>k.id===kId);if(i<0)V.kombinler.unshift(y);else V.kombinler[i]=y;kSec=[];kAd="";kId=null;sakla();ciz()},"btn");
+ const temizle=dug("Vazgeç",()=>{kSec=[];kAd="";kId=null;ciz()});
+ function goster(){for(const [id,k] of kutular){const i=kSec.indexOf(id);k.classList.toggle("secili",i>=0);k.setAttribute("aria-pressed",i>=0);k.querySelector(".no").textContent=i<0?"":i+1}
+  kucuk.replaceChildren(...kSec.map(id=>{const u=bul(id),m=el("img");m.src=u.foto||"";m.alt=etiket(u);m.title="Çıkar";m.onclick=()=>{kSec=kSec.filter(x=>x!==id);goster()};return m}));
+  mesaj.textContent=kSec.length?kSec.length+" parça seçildi":"Kombine eklemek istediğin ürünlere tıkla.";kaydetB.disabled=!kSec.length;temizle.hidden=!kSec.length&&!kId}
+ for(const u of fotolu){const k=el("button","","kutu");k.type="button";k.append(gorsel(u),el("span","","no"),el("strong",u.renkAdi||TUR[u.cizim]),el("span",u.ad,"say"));
+  k.onclick=()=>{kSec=kSec.includes(u.id)?kSec.filter(x=>x!==u.id):[...kSec,u.id];goster()};k.hidden=!!kTur&&u.cizim!==kTur;kutular.set(u.id,k);izgara.append(k)}
+ const f=el("div","","chips");for(const k of ["",...new Set(fotolu.map(u=>u.cizim))]){const b=dug(k?TUR[k]:"Hepsi",()=>{kTur=k;for(const x of f.children)x.setAttribute("aria-pressed",x===b);for(const u of fotolu)kutular.get(u.id).hidden=!!k&&u.cizim!==k});b.setAttribute("aria-pressed",kTur===k);f.append(b)}
+ const form=el("div","","kform"),bb=el("div","","chips");bb.append(kaydetB,temizle);form.append(ad,kime,bb);alt.append(mesaj,kucuk,form);
+ const eskiler=V.kombinler.map(k=>{const d=el("div","","line"),sol=el("div","","kucuk");sol.append(el("strong",k.ad),...k.ids.map(bul).filter(u=>u&&u.foto).map(u=>{const m=el("img");m.src=u.foto;m.alt=etiket(u);return m}));
+   let emin=false;const s=dug("Sil",()=>{if(!emin){emin=true;s.textContent="Emin misin?";return}V.kombinler=V.kombinler.filter(x=>x!==k);if(kId===k.id){kId=null;kSec=[];kAd=""}sakla();ciz()});
+   const sag=el("div","","chips");sag.append(dug("Düzenle",()=>{kId=k.id;kSec=k.ids.filter(bul);kAd=k.ad;kKime=k.kime;ciz()}),s);d.append(sol,sag);return d});
+ goster();
+ if(!fotolu.length)return [el("p","Önce Fotoğraflar bölümünden ürünlere fotoğraf ekle.")];
+ return [f,izgara,alt,...(eskiler.length?[el("h2","Kombinlerim"),...eskiler]:[])]}
+function formPanel(){const p=$("edit");const kimeler=[["h","Herkes"],["k","Kadın"],["e","Erkek"]];
  const ad=giris("text","Ürün adı"),kime=liste(kimeler),tur=liste(Object.entries(TUR)),link=el("textarea"),img=giris("file");
  ad.required=true;link.rows=3;link.placeholder="Her satıra bir ürün linki (https://...)";img.accept="image/*";
  const on=el("img"),durum=el("p","Fotoğrafı kopyala, sonra Ctrl+V yap veya düğmeye bas.","say");on.alt="Seçilen fotoğraf";on.style.maxWidth="140px";on.hidden=!(foto||(duzenlenen&&duzenlenen.foto));if(!on.hidden)on.src=foto||duzenlenen.foto;
@@ -110,18 +176,9 @@ function panel(){const p=$("edit");const kimeler=[["h","Herkes"],["k","Kadın"],
     b.onclick=()=>{if(x.id===o.id)return;hedef=x.id;f1.requestSubmit();hedef=null};r.append(b)}
    h.after(el("p","Renkler arasında geçince değişiklikler kaydedilir.","say"),r)}
   f1.append(bitir)}
- const kad=giris("text","Kombin adı (ör. Spor)"),kk=liste(kimeler),f2=el("form");kad.required=true;
- const kutular=V.urunler.map(u=>{const l=el("label","","ck"),c=giris("checkbox");c.value=u.id;l.append(c,el("span",u.ad));return l});
- f2.append(el("h2","Kombin oluştur"),alan("Ad",kad),alan("Kime",kk),...kutular,el("button","Kombini ekle","btn"));
- f2.onsubmit=e=>{e.preventDefault();const ids=[...f2.querySelectorAll("input:checked")].map(c=>c.value);if(!ids.length){$("not").textContent="En az bir ürün işaretle.";return}
-  V.kombinler.unshift({id:"k"+Date.now(),ad:kad.value.trim(),kime:kk.value,ids});kaydet()};
- const indir=el("button","Siteyi indir (index.html)","btn");indir.type="button";indir.onclick=()=>{const a=el("a");a.href=URL.createObjectURL(new Blob([dosya()],{type:"text/html"}));a.download="index.html";document.body.append(a);a.click();a.remove()};
- const sifirla=el("button","Taslağı sil","ghost");sifirla.type="button";let emin=false;sifirla.onclick=()=>{if(!emin){emin=true;sifirla.textContent="Silmek için tekrar bas";return}try{localStorage.removeItem("fiyaka2")}catch(e){}location.reload()};
- const geri=el("button","Siteye dön","ghost");geri.type="button";geri.onclick=()=>{location.hash="";};
- const not=el("p",uyari||(taslak?"Taslağın yalnızca bu tarayıcıda duruyor.":""));not.id="not";not.setAttribute("role","status");
  const ara=giris("search","Ürünlerimde ara (ad veya renk)");
- const satirlar=[...new Set(V.urunler.map(gid))].flatMap(g=>V.urunler.filter(x=>gid(x)===g)).map(u=>{const d=satir(u.ad+(u.renkAdi?" ("+u.renkAdi+")":"")+(u.foto?"":" · foto yok"),()=>{V.urunler=V.urunler.filter(x=>x!==u);duzenlenen=null;kaydet()},()=>{duzenlenen=u;foto="";ciz();scrollTo(0,$("edit").offsetTop)});d.dataset.a=sade(renkler(u).map(x=>x.ad+" "+(x.renkAdi||"")).join(" "));return d});
+ const satirlar=[...new Set(V.urunler.map(gid))].flatMap(g=>V.urunler.filter(x=>gid(x)===g)).map(u=>{const d=satir(u.ad+(u.renkAdi?" ("+u.renkAdi+")":"")+(u.foto?"":" · foto yok"),()=>{V.urunler=V.urunler.filter(x=>x!==u);duzenlenen=null;kaydet()},()=>{duzenlenen=u;mod="urun";foto="";ciz();scrollTo(0,$("edit").offsetTop)});d.dataset.a=sade(renkler(u).map(x=>x.ad+" "+(x.renkAdi||"")).join(" "));return d});
  ara.oninput=()=>{for(const d of satirlar)d.hidden=!sade(ara.value).split(/\s+/).every(t=>d.dataset.a.includes(t))};
- p.replaceChildren(geri,not,f1,f2,el("h2","Kombinlerim"),...V.kombinler.map(k=>satir(k.ad,()=>{V.kombinler=V.kombinler.filter(x=>x!==k);kaydet()})),el("h2","Ürünlerim"),ara,...satirlar,indir,sifirla)}
+ p.replaceChildren(f1,el("h2","Ürünlerim"),ara,...satirlar)}
 $("q").oninput=ciz;addEventListener("hashchange",ciz);ciz();
 </script></body></html>
